@@ -47,8 +47,6 @@ db.connect((err) => {
         FOREIGN KEY (tanaman_id) REFERENCES tanaman(tanaman_id) ON DELETE CASCADE
     )`;
 
-    // BUAT TABEL SECARA BERURUTAN (User -> Tanaman -> Aktivitas)
-    // DROP dulu untuk memastikan schema terbaru
     const dropAktivitas = `DROP TABLE IF EXISTS aktivitas`;
 
     db.query(createUserTable, (err) => {
@@ -72,9 +70,6 @@ db.connect((err) => {
     });
 });
 
-// ==================== AUTHENTICATION ====================
-
-// LOGIN
 app.post('/login', async (req, res) => {
     const { email, password } = req.body;
 
@@ -93,19 +88,15 @@ app.post('/login', async (req, res) => {
         if (results.length > 0) {
             const user = results[0];
 
-            // Cek apakah password sudah di-hash atau masih plain text
             let isValidPassword = false;
             if (user.password.startsWith('$2b$')) {
-                // Password sudah di-hash, gunakan bcrypt
                 isValidPassword = await bcrypt.compare(password, user.password);
             } else {
-                // Password masih plain text (untuk backward compatibility)
                 isValidPassword = (password === user.password);
             }
 
             if (isValidPassword) {
                 console.log('Login successful:', user.email);
-                // Jangan kirim password ke client
                 delete user.password;
                 res.json(user);
             } else {
@@ -119,7 +110,6 @@ app.post('/login', async (req, res) => {
     });
 });
 
-// REGISTER
 app.post('/register', async (req, res) => {
     const { username, email, password } = req.body;
 
@@ -138,7 +128,6 @@ app.post('/register', async (req, res) => {
             return res.status(409).json({ error: 'Email sudah terdaftar' });
         }
 
-        // Hash password sebelum disimpan
         const hashedPassword = await bcrypt.hash(password, 10);
 
         const insertSql = "INSERT INTO user (username, email, password) VALUES (?, ?, ?)";
@@ -158,9 +147,6 @@ app.post('/register', async (req, res) => {
     });
 });
 
-// ==================== TANAMAN ====================
-
-// GET Tanaman Berdasarkan UserId
 app.get('/tanaman', (req, res) => {
     const userId = req.query.userId;
 
@@ -185,7 +171,6 @@ app.get('/tanaman', (req, res) => {
     });
 });
 
-// GET DETAIL TANAMAN
 app.get('/tanaman/:id', (req, res) => {
     const sql = `SELECT 
         tanaman_id AS tanamanId, 
@@ -209,7 +194,6 @@ app.get('/tanaman/:id', (req, res) => {
     });
 });
 
-// INSERT TANAMAN
 app.post('/tanaman', (req, res) => {
     const { nama, deskripsi, kategoriId, foto, userId } = req.body;
 
@@ -224,7 +208,6 @@ app.post('/tanaman', (req, res) => {
     });
 });
 
-// UPDATE Tanaman
 app.put('/tanaman/:id', (req, res) => {
     const { nama, deskripsi, kategoriId, foto } = req.body;
 
@@ -244,7 +227,6 @@ app.put('/tanaman/:id', (req, res) => {
     });
 });
 
-// DELETE TANAMAN
 app.delete('/tanaman/:id', (req, res) => {
     db.query("DELETE FROM tanaman WHERE tanaman_id = ?", [req.params.id], (err, result) => {
         if (err) return res.status(500).json({ error: err.message });
@@ -257,9 +239,6 @@ app.delete('/tanaman/:id', (req, res) => {
     });
 });
 
-// ==================== AKTIVITAS ====================
-
-// GET Aktivitas by Tanaman
 app.get('/tanaman/:id/aktivitas', (req, res) => {
     const sql = `SELECT 
         aktivitas_id AS aktivitasId, 
@@ -277,7 +256,6 @@ app.get('/tanaman/:id/aktivitas', (req, res) => {
     });
 });
 
-// INSERT Aktivitas
 app.post('/aktivitas', (req, res) => {
     const { tanamanId, tipeAktivitas, tanggalAktivitas, notes } = req.body;
 
@@ -292,7 +270,6 @@ app.post('/aktivitas', (req, res) => {
     });
 });
 
-// UPDATE Aktivitas
 app.put('/aktivitas/:id', (req, res) => {
     const { tipeAktivitas, tanggalAktivitas, notes } = req.body;
 
@@ -312,7 +289,6 @@ app.put('/aktivitas/:id', (req, res) => {
     });
 });
 
-// DELETE Aktivitas
 app.delete('/aktivitas/:id', (req, res) => {
     db.query("DELETE FROM aktivitas WHERE aktivitas_id = ?", [req.params.id], (err, result) => {
         if (err) return res.status(500).json({ error: err.message });
